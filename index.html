@@ -230,7 +230,7 @@ function drawPlans(){$("#plans").innerHTML=PLANES.map((p,i)=>`<button type="butt
 function render(){
  const p=PLANES[plan],qs=Object.keys(p.c).map(Number).sort((a,b)=>a-b),PU=priceUSD(),EU=contUSD(),TU=parteUSD(),P=PU*COT,F=Math.max(0,PU-EU-TU)*COT,C=P-F,E=EU>0,T=TU>0;
  if(cuo==null||!p.c[cuo])cuo=qs.includes(3)?3:qs[0];
- const pk=$("#pick");const has=tab!=="otro"&&sel&&sel.t===tab;$("#stockBox").hidden=tab==="otro"||!!has;if(tab!=="otro"&&sel){pk.hidden=false;pk.innerHTML=`<span><b>${esc(label(sel.x,sel.t))}</b><br><span>${esc(sub(sel.x,sel.t))}</span><br><button type="button" class="chg" id="chg">Cambiar equipo</button></span><b>${usd(sel.x.p)}</b>`}else pk.hidden=true;
+ const pk=$("#pick");const has=tab!=="otro"&&sel&&sel.t===tab;$("#stockBox").hidden=tab==="otro"||!!has;if(tab!=="otro"&&sel){pk.hidden=false;pk.innerHTML=`<span><b>${esc(label(sel.x,sel.t))}</b><br><span>${esc(sel.t==="usados"?sub(sel.x,sel.t):"Nuevo sellado"+(sel.x.cpo?" (CPO / open box)":""))}</span><br><button type="button" class="chg" id="chg">Cambiar equipo</button></span><b>${usd(sel.x.p)}</b>`}else pk.hidden=true;
  $("#chips").innerHTML=qs.map(q=>`<button type="button" data-q="${q}" class="${q===cuo?"on":""}">${q}</button>`).join("");
  const tot=F*(1+p.c[cuo]);
  $("#rk").textContent=!P?"Elegí un equipo para calcular":!F?"Lo pagás todo de contado":(cuo===1?"En 1 pago de":`${cuo} cuotas de`);
