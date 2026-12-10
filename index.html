@@ -253,7 +253,7 @@ const fmtIn=e=>{const el=e.target;let[i,...d]=el.value.replace(/[^\d,]/g,"").spl
 ["#monto","#cUsd","#cEf","#cTr","#parte"].forEach(q=>$(q).addEventListener("input",fmtIn));
 $("#rEf").textContent=`(dólar a $ ${CS.toLocaleString("es-AR")})`;$("#rTr").textContent=`(dólar a $ ${COT.toLocaleString("es-AR")})`;
 
-function eqTxt(){if(tab==="otro"){const m=num($("#monto").value);return m?`Equipo de ${mon==="USD"?usd(m):ars(m)}`:""}return sel?`${label(sel.x,sel.t)} · ${sel.t==="usados"?"Usado · "+sub(sel.x,sel.t):sub(sel.x,sel.t)} · ${usd(sel.x.p)}`:""}
+function eqTxt(){if(tab==="otro"){const m=num($("#monto").value);return m?`Equipo de ${mon==="USD"?usd(m):ars(m)}`:""}return sel?`${label(sel.x,sel.t)} · ${sel.t==="usados"?"Usado · "+sub(sel.x,sel.t)+" · ":""}${usd(sel.x.p)}`:""}
 function lines(){if(!LAST||!LAST.P)return null;const L=LAST,pl=PLANES[plan],out=[];
  if(L.TU)out.push(`Equipo en parte de pago: ${usd(L.TU)}`);
  if(cU())out.push(`Dólares: ${usd(cU())}`);if(cE())out.push(`Efectivo: ${ars(cE())}`);if(cT())out.push(`Transferencia: ${ars(cT())}`);
