@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#f5f5f7">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador de cuotas · iPhone Henderson</title>
+<meta name="claude:search" content="Calculadora de cuotas con tarjeta para clientes de una tienda de iPhone. Se elige un iPhone nuevo o usado del stock, o se escribe un precio, se indica cuánto se entrega de contado y la tarjeta, y muestra el valor de cada cuota y el total. Diseño oscuro y minimalista estilo Apple.">
+<link rel="icon" href="icono.png">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cuotas HND">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sereno, premium, como una vidriera Apple
+   IDEA: una etiqueta de precio que se convierte en plan de cuotas
+   PICTURE: el valor de la cuota enorme, blanco sobre negro
+   COLOUR and TYPE: negro profundo, blanco, grises; azul acento; Inter
+   LAYOUT: una columna: equipo → contado → tarjeta → resultado → tabla */
+:root{color-scheme:dark;--bg:#000;--card:#111113;--line:#2a2a2e;--ink:#f5f5f7;--mute:#a1a1a6;--acc:#2997ff;--f:#1d1d1f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.wrap{max-width:640px;margin:0 auto;padding:clamp(20px,5vw,48px) 16px 56px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-top:14px}
+h2{font-size:17px;margin:0 0 12px;font-weight:700}
+.seg{display:flex;background:var(--f);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:9px;background:none;color:var(--mute);font:600 15px Inter,sans-serif;cursor:pointer}
+.seg button.on{background:#f5f5f7;color:#000}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<style>
+header{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;margin-bottom:10px}
+header img{height:38px;width:auto}
+h1{font-size:clamp(20px,6.2vw,32px);line-height:1.1;margin:0;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+header p{margin:0;color:var(--mute)}
+</style>
+<header>
+ <img src="logo-blanco.png" alt="iPhone Henderson" width="49" height="38">
+ <h1>¿Cuánto queda en cuotas?</h1>
+ <p>Elegí tu iPhone, cuánto entregás y tu tarjeta.</p>
+</header>
+
+<style>
+.search{width:100%;margin-top:10px;background:var(--f);border:0;border-radius:12px;color:var(--ink);font:16px Inter,sans-serif;padding:12px 14px}
+.list{margin-top:10px;max-height:340px;overflow-y:auto;border-radius:14px;border:1px solid var(--line)}
+.it{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:12px 14px;border:0;border-top:1px solid #1f1f22;background:none;color:var(--ink);font:15px Inter,sans-serif;text-align:left;cursor:pointer}
+.it:first-child{border-top:0}
+.it .n{font-weight:600}.it small{display:block;color:var(--mute);font-size:13px;font-weight:400}
+.it .p{font-weight:700;white-space:nowrap;flex:none}.it>span:first-child{flex:1}.pick>span{flex:1}.pick>b{flex:none;white-space:nowrap}
+.it.on{background:rgba(41,151,255,.12)}.it.on .p{color:var(--acc)}
+.grp{padding:8px 14px;font-size:12px;color:var(--mute);background:#0b0b0c;border-top:1px solid #1f1f22}
+.empty{padding:18px;color:var(--mute);text-align:center}
+.pick{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--f);display:flex;justify-content:space-between;gap:10px;align-items:center}
+.pick b{font-size:16px;color:var(--ink)}.chg{background:none;border:0;color:var(--acc);font:600 14px Inter,sans-serif;padding:8px 0 0;cursor:pointer}.pick{border:1px solid var(--acc)}.pick[hidden]{display:none}.pick span{color:var(--mute);font-size:13px}
+.manual{margin-top:10px;font-size:14px;color:var(--mute)}
+.manual button{background:none;border:0;color:var(--acc);font:600 14px Inter,sans-serif;cursor:pointer;padding:6px 0}
+.amt{display:flex;align-items:center;gap:8px;background:var(--f);border-radius:14px;padding:0 14px;margin-top:10px}
+.amt span{font-size:22px;font-weight:700;color:var(--mute)}
+.amt input{flex:1;border:0;background:none;color:var(--ink);font:700 28px Inter,sans-serif;padding:12px 0;width:100%}
+.amt input::placeholder{color:#48484a}
+</style>
+<section class="card" aria-label="Elegí tu iPhone">
+ <h2>1. Elegí tu iPhone</h2>
+ <div class="seg" id="tab"><button type="button" data-t="nuevos" class="on">Nuevos</button><button type="button" data-t="usados">Usados</button><button type="button" data-t="otro">Otro</button></div>
+ <div id="stockBox">
+  <input class="search" id="q" type="search" placeholder="Buscar modelo, ej: 16 pro" aria-label="Buscar modelo" autocomplete="off">
+  <div class="list" id="list"></div>
+ </div>
+ <div id="otroBox" hidden>
+  <div class="seg" id="mon" style="margin-top:10px"><button type="button" data-m="USD" class="on">Dólares</button><button type="button" data-m="ARS">Pesos</button></div>
+  <div class="amt"><span id="sym">U$</span><input id="monto" type="text" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Precio"></div>
+ </div>
+ <div class="pick" id="pick" hidden></div>
+</section>
+
+<style>
+.row2{display:flex;gap:8px;align-items:center;margin-top:10px}
+.row2 .seg{flex:0 0 130px}
+.row2 .amt{flex:1;margin-top:0}
+.row2 .amt input{font-size:22px}
+.hint{color:var(--mute);font-size:13px;margin-top:8px}
+.lbl{color:var(--mute);font-size:14px;margin-top:12px}.lbl:first-of-type{margin-top:0}
+#parte,#cUsd,#cEf,#cTr{font-size:24px}
+.lbl small{font-size:12px;color:var(--mute);font-weight:400}
+</style>
+<section class="card" aria-label="Contado">
+ <h2>2. ¿Entregás algo de contado?</h2>
+ <div class="hint" style="margin:0 0 4px">Podés combinar: por ejemplo U$ 200 y $ 300.000. Si no entregás, dejalo vacío.</div>
+ <div class="lbl">Dólares</div>
+ <div class="amt"><span>U$</span><input id="cUsd" type="text" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Dólares de contado"></div>
+ <div class="lbl">Pesos en efectivo <small id="rEf"></small></div>
+ <div class="amt"><span>$</span><input id="cEf" type="text" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Pesos en efectivo"></div>
+ <div class="lbl">Pesos por transferencia <small id="rTr"></small></div>
+ <div class="amt"><span>$</span><input id="cTr" type="text" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Pesos por transferencia"></div>
+</section>
+
+<section class="card" aria-label="Parte de pago">
+ <h2>3. ¿Entregás un equipo en parte de pago?</h2>
+ <div class="lbl">Valor en que lo tomamos</div>
+ <div class="amt"><span>U$</span><input id="parte" type="text" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Valor del equipo en parte de pago, en dólares"></div>
+ <div class="hint" id="chint">Si no entregás un equipo, dejalo vacío.</div>
+</section>
+
+<style>
+.plans{display:grid;gap:8px}
+.plans button{display:flex;flex-direction:column;align-items:flex-start;min-height:52px;padding:12px 16px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--ink);font:600 15px Inter,sans-serif;text-align:left;cursor:pointer;gap:10px}
+.plans button{gap:2px}.plans button span{font-size:16px}.plans button small{color:var(--mute);font-weight:500;font-size:13px}
+.plans button.on{border-color:var(--acc);background:rgba(41,151,255,.1)}
+</style>
+<section class="card" aria-label="Tarjeta">
+ <h2>4. Elegí tu tarjeta</h2>
+ <div class="plans" id="plans"></div>
+</section>
+
+<style>
+.res{text-align:center;padding:24px 16px}
+.res .k{color:var(--mute);font-size:15px}
+.res .big{font-size:clamp(40px,12vw,64px);font-weight:800;letter-spacing:-.03em;line-height:1.05;margin:6px 0;white-space:nowrap}
+.res .tot{color:var(--mute);font-size:15px}.res .tot b{color:var(--ink);white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+.chips button{min-width:52px;min-height:44px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer;padding:0 14px}
+.chips button.on{background:#f5f5f7;color:#000;border-color:#f5f5f7}
+.tbl{padding:4px 0;overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{padding:12px 16px;text-align:right;white-space:nowrap}
+th{font-size:13px;color:var(--mute);font-weight:500;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+tbody tr+tr td{border-top:1px solid #1f1f22}
+tbody tr{cursor:pointer}tbody tr.on td{color:var(--acc);font-weight:700}
+.note{color:var(--mute);font-size:13px;text-align:center;margin:16px 6px 0}
+@media(max-width:440px){th,td{padding:11px 10px;font-size:14px}th{font-size:12px}.row2 .seg{flex-basis:96px}}
+</style>
+<section class="card res" aria-live="polite">
+ <div class="k" id="rk">Elegí un equipo para calcular</div>
+ <div class="big" id="rbig">$ 0</div>
+ <div class="tot" id="rtot"></div>
+ <div class="chips" id="chips"></div>
+</section>
+<section class="card tbl">
+ <table><thead><tr><th>Cuotas</th><th>Valor de cada cuota</th><th>Total tarjeta</th></tr></thead><tbody id="tb"></tbody></table>
+</section>
+<style>
+.send textarea[hidden]{display:none}.send textarea{width:100%;min-height:150px;margin-top:10px;background:var(--f);border:0;border-radius:12px;color:var(--ink);font:14px/1.45 Inter,sans-serif;padding:12px 14px;resize:vertical}
+.send input{width:100%;background:var(--f);border:0;border-radius:12px;color:var(--ink);font:16px Inter,sans-serif;padding:12px 14px}
+.btns{display:grid;gap:8px;margin-top:10px}
+.btns button,.btns a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--ink);font:600 15px Inter,sans-serif;text-decoration:none;cursor:pointer}
+.btns .pri{background:#f5f5f7;color:#000;border-color:#f5f5f7}
+.steps{margin:0 0 10px;padding-left:20px;color:var(--ink);font-size:14px;line-height:1.6}
+.pvFrame{border:3px dashed var(--acc);border-radius:18px;padding:10px;background:rgba(41,151,255,.08)}
+.pvTag{background:var(--acc);color:#fff;font:700 14px Inter,sans-serif;text-align:center;border-radius:10px;padding:10px 8px;margin-bottom:10px}
+#pv{width:100%;border-radius:12px;display:block;-webkit-touch-callout:default;cursor:pointer}
+.stp{display:flex;gap:10px;align-items:center;font-size:15px;margin:14px 0 10px}.stp span{flex:none;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font-weight:800;display:grid;place-items:center}
+.shr{display:block;margin:8px auto 0;background:none;border:0;color:var(--acc);font:600 14px Inter,sans-serif;padding:8px;cursor:pointer}.shr[hidden]{display:none}
+.ok{color:#30d158;font-size:13px;text-align:center;min-height:18px;margin-top:6px}
+</style>
+<section class="card send" aria-label="Enviar cómo pagarías">
+ <h2>5. Mandanos cómo lo pagarías</h2>
+ <textarea id="msg" readonly hidden aria-hidden="true" tabindex="-1"></textarea>
+ <div class="hint" id="pvHint" style="margin:0 0 10px">Cuando tengas todo elegido, generá la foto con cómo lo pagarías.</div>
+ <div class="btns"><button type="button" class="pri" id="bSend">Ver mi foto de pago</button></div>
+ <div class="ok" id="ok" role="status"></div>
+ <div id="pvBox" hidden style="margin-top:6px">
+  <div class="stp"><span>1</span><div>Guardá tu foto: tocá <b>Guardar foto</b> o <b>mantené apretada la foto</b>.</div></div>
+  <div class="pvFrame" id="pvFrame"><div class="pvTag">👇 ESTA ES TU FOTO</div><img id="pv" alt="Foto con cómo pagarías, para guardar y enviar"></div>
+  <div class="btns"><button type="button" class="pri" id="bSave">Guardar foto</button></div>
+  <div class="saveTip" id="saveTip">Si no se guarda: <b>mantené apretada la foto</b> y elegí <b>“Guardar en Fotos”</b>.</div>
+  <div class="stp"><span>2</span><div>Abrí nuestro chat y mandanos la foto.</div></div>
+  <div class="btns"><a id="bIg" class="pri" href="https://ig.me/m/iphonehnd" target="_blank" rel="noopener">Abrir chat de Instagram @iphonehnd</a></div>
+ </div>
+</section>
+<canvas id="cv" width="1080" height="1350" hidden></canvas>
+<p class="note" id="cotNote"></p>
+<p class="note">Valores de referencia. Stock y precio final se confirman al momento de la compra.</p>
+</div>
+
+<style id="light">
+:root{color-scheme:light;--bg:#f5f5f7;--card:#fff;--line:#d2d2d7;--ink:#1d1d1f;--mute:#6e6e73;--acc:#0071e3;--f:#f0f0f3}
+header img{filter:invert(1)}
+.seg button.on{background:#1d1d1f;color:#fff}
+.chips button.on{background:#1d1d1f;color:#fff;border-color:#1d1d1f}
+.btns .pri{background:#0071e3;color:#fff;border-color:#0071e3}
+.grp{background:#f5f5f7;border-top-color:#e5e5ea}.it{border-top-color:#e5e5ea}tbody tr+tr td{border-top-color:#e5e5ea}
+.amt input::placeholder{color:#b0b0b5}.card{box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.it.on{background:rgba(0,113,227,.08)}.plans button.on{background:rgba(0,113,227,.07)}.pvFrame{background:rgba(0,113,227,.06)}
+.ok{color:#1a7f37}
+.saveTip{margin-top:10px;text-align:center;font-size:14px;color:var(--ink);background:#fff4d6;border:1px solid #f5c542;border-radius:12px;padding:10px}
+.flash{animation:fl 1.2s 2}@keyframes fl{50%{box-shadow:0 0 0 6px rgba(245,197,66,.8)}}
+</style>
+<script id="data" type="application/json">{"cot":1710,"act":"2026-12-09T17:06","nuevos":[{"m":"15","gb":"128","c":"AZUL | NEGRO","p":765,"cpo":false},{"m":"15 PLUS","gb":"128","c":"NEGRO","p":810,"cpo":false},{"m":"16","gb":"128","c":"VERDE | NEGRO | ROSA | AZUL","p":860,"cpo":false},{"m":"16 PRO MAX","gb":"256","c":"DESERT","p":1170,"cpo":false},{"m":"17","gb":"256","c":"AZUL | NEGRO | LILA | VERDE | BLANCO","p":1040,"cpo":false},{"m":"17 AIR","gb":"256","c":"NEGRO","p":1040,"cpo":false},{"m":"17 PRO","gb":"256","c":"NARANJA","p":1300,"cpo":false},{"m":"17 PRO MAX","gb":"256","c":"AZUL","p":1370,"cpo":false},{"m":"17 PRO MAX","gb":"1TB","c":"BLANCO","p":1740,"cpo":false},{"m":"18 PRO","gb":"256","c":"BLACK | BURGUNDY | GLACIER | SILVER","p":1425,"cpo":false},{"m":"18 PRO","gb":"512","c":"GLACIER | BURGUNDY","p":1625,"cpo":false},{"m":"18 PRO","gb":"1TB","c":"BURGUNDY | GLACIER","p":2095,"cpo":false},{"m":"18 PRO MAX","gb":"256","c":"BLACK | BURGUNDY | GLACIER | SILVER","p":1510,"cpo":false},{"m":"18 PRO MAX","gb":"512","c":"BLACK | BURGUNDY | GLACIER | SILVER","p":1725,"cpo":false},{"m":"18 PRO MAX","gb":"1TB","c":"BURGUNDY","p":2100,"cpo":false},{"m":"DUO","gb":"256","c":"NEGRO","p":2540,"cpo":false},{"m":"DUO","gb":"512","c":"BLANCO","p":2740,"cpo":false},{"m":"15 (ACTIVADOS)","gb":"128","c":"AZUL | NEGRO","p":720,"cpo":true}],"usados":[{"m":"11","gb":"64","bat":100,"c":"BLANCO","p":210,"d":"EN CAJA"},{"m":"11","gb":"128","bat":86,"c":"BLANCO","p":225,"d":""},{"m":"11","gb":"128","bat":94,"c":"ROJO","p":250,"d":""},{"m":"11","gb":"128","bat":97,"c":"BLANCO","p":250,"d":""},{"m":"11","gb":"128","bat":100,"c":"NEGRO","p":250,"d":""},{"m":"11","gb":"128","bat":100,"c":"NEGRO","p":250,"d":""},{"m":"11","gb":"128","bat":100,"c":"NEGRO","p":250,"d":""},{"m":"11","gb":"128","bat":100,"c":"NEGRO","p":250,"d":""},{"m":"11 PRO","gb":"64","bat":94,"c":"GRAPHITO","p":280,"d":""},{"m":"11 PRO","gb":"64","bat":100,"c":"BLANCO","p":295,"d":""},{"m":"11 PRO","gb":"256","bat":100,"c":"DORADO","p":330,"d":""},{"m":"12","gb":"128","bat":85,"c":"NEGRO","p":280,"d":""},{"m":"12","gb":"128","bat":100,"c":"NEGRO","p":310,"d":""},{"m":"12","gb":"256","bat":100,"c":"LILA","p":340,"d":""},{"m":"12 MINI","gb":"128","bat":100,"c":"BLANCO","p":320,"d":""},{"m":"12 PRO MAX","gb":"256","bat":100,"c":"GRAPHITO","p":430,"d":""},{"m":"13","gb":"128","bat":94,"c":"NEGRO","p":360,"d":""},{"m":"13","gb":"128","bat":94,"c":"NEGRO","p":360,"d":""},{"m":"13","gb":"128","bat":96,"c":"NEGRO","p":360,"d":""},{"m":"13 PRO","gb":"128","bat":100,"c":"GRAPHITO","p":480,"d":""},{"m":"13 PRO","gb":"512","bat":100,"c":"DORADO","p":550,"d":"DETALLE MIN. ESQUINA DE PANT."},{"m":"13 PRO MAX","gb":"128","bat":100,"c":"GRAPHITO","p":520,"d":""},{"m":"13 PRO MAX","gb":"256","bat":100,"c":"GRAPHITO","p":570,"d":""},{"m":"14","gb":"128","bat":85,"c":"NEGRO","p":390,"d":""},{"m":"14","gb":"128","bat":87,"c":"AZUL","p":410,"d":""},{"m":"14","gb":"128","bat":87,"c":"LILA","p":410,"d":"EN CAJA"},{"m":"14","gb":"128","bat":87,"c":"NEGRO","p":410,"d":""},{"m":"14","gb":"128","bat":100,"c":"LILA","p":450,"d":"EN CAJA"},{"m":"14","gb":"128","bat":100,"c":"AZUL","p":450,"d":""},{"m":"14","gb":"128","bat":100,"c":"AZUL","p":450,"d":"EN CAJA"},{"m":"14 PLUS","gb":"128","bat":88,"c":"BLANCO","p":470,"d":""},{"m":"14 PRO","gb":"128","bat":86,"c":"LILA","p":520,"d":""},{"m":"14 PRO","gb":"256","bat":100,"c":"NEGRO","p":600,"d":""},{"m":"14 PRO","gb":"256","bat":100,"c":"DORADO","p":600,"d":""},{"m":"14 PRO","gb":"512","bat":94,"c":"NEGRO","p":650,"d":""},{"m":"14 PRO MAX","gb":"128","bat":85,"c":"LILA","p":610,"d":""},{"m":"14 PRO MAX","gb":"128","bat":100,"c":"LILA","p":650,"d":""},{"m":"14 PRO MAX","gb":"128","bat":100,"c":"LILA","p":650,"d":""},{"m":"14 PRO MAX","gb":"256","bat":88,"c":"LILA","p":680,"d":""},{"m":"14 PRO MAX","gb":"256","bat":92,"c":"NEGRO","p":690,"d":""},{"m":"15","gb":"128","bat":85,"c":"NEGRO","p":520,"d":""},{"m":"15","gb":"128","bat":86,"c":"NEGRO","p":520,"d":""},{"m":"15","gb":"128","bat":100,"c":"NEGRO","p":550,"d":""},{"m":"15","gb":"256","bat":90,"c":"NEGRO","p":600,"d":""},{"m":"15 PRO","gb":"128","bat":88,"c":"NEGRO","p":640,"d":""},{"m":"15 PRO","gb":"256","bat":88,"c":"AZUL","p":680,"d":""},{"m":"15 PRO","gb":"256","bat":88,"c":"NATURAL","p":680,"d":""},{"m":"15 PRO","gb":"256","bat":97,"c":"NEGRO","p":690,"d":""},{"m":"15 PRO MAX","gb":"256","bat":83,"c":"AZUL","p":730,"d":""},{"m":"15 PRO MAX","gb":"256","bat":85,"c":"NEGRO","p":730,"d":""},{"m":"15 PRO MAX","gb":"256","bat":90,"c":"AZUL","p":760,"d":""},{"m":"15 PRO MAX","gb":"256","bat":90,"c":"AZUL","p":760,"d":""},{"m":"15 PRO MAX","gb":"512","bat":85,"c":"AZUL","p":760,"d":"EN CAJA"},{"m":"16","gb":"128","bat":90,"c":"NEGRO","p":690,"d":""},{"m":"16","gb":"128","bat":93,"c":"BLANCO","p":695,"d":"EN CAJA"},{"m":"16","gb":"128","bat":96,"c":"BLANCO","p":695,"d":"EN CAJA"},{"m":"16","gb":"512","bat":90,"c":"TEAL","p":800,"d":""},{"m":"16 PRO","gb":"128","bat":87,"c":"BLANCO","p":770,"d":""},{"m":"16 PRO","gb":"128","bat":89,"c":"NEGRO","p":770,"d":"DETALLES ESTETICOS EN BORDES"},{"m":"16 PRO","gb":"128","bat":91,"c":"NATURAL","p":790,"d":""},{"m":"16 PRO","gb":"128","bat":92,"c":"DESERT","p":790,"d":""},{"m":"16 PRO","gb":"128","bat":92,"c":"BLANCO","p":790,"d":""},{"m":"16 PRO","gb":"128","bat":92,"c":"BLANCO","p":790,"d":""},{"m":"16 PRO","gb":"128","bat":92,"c":"NEGRO","p":790,"d":""},{"m":"16 PRO","gb":"128","bat":93,"c":"BLANCO","p":790,"d":""},{"m":"16 PRO","gb":"128","bat":94,"c":"NEGRO","p":790,"d":"EN CAJA"},{"m":"16 PRO","gb":"128","bat":95,"c":"NEGRO","p":790,"d":""},{"m":"16 PRO","gb":"256","bat":89,"c":"NEGRO","p":850,"d":""},{"m":"16 PRO","gb":"256","bat":91,"c":"NEGRO","p":880,"d":""},{"m":"16 PRO","gb":"256","bat":92,"c":"NEGRO","p":880,"d":""},{"m":"16 PRO MAX","gb":"256","bat":90,"c":"NEGRO","p":940,"d":""},{"m":"16 PRO MAX","gb":"256","bat":91,"c":"DESERT","p":940,"d":"EN CAJA"},{"m":"16 PRO MAX","gb":"256","bat":92,"c":"NEGRO","p":940,"d":""},{"m":"16 PRO MAX","gb":"256","bat":99,"c":"NATURAL","p":960,"d":""},{"m":"16 PRO MAX","gb":"256","bat":100,"c":"NEGRO","p":960,"d":"127 CICLOS"},{"m":"17 AIR","gb":"256","bat":96,"c":"BLANCO","p":850,"d":""},{"m":"17","gb":"256","bat":100,"c":"BLANCO","p":920,"d":"46 CICLOS | GARANTIA APPLE CARE"},{"m":"17","gb":"256","bat":100,"c":"NEGRO","p":920,"d":"160 CICLOS | GARANTIA APPLE CARE"},{"m":"17","gb":"256","bat":100,"c":"NEGRO","p":920,"d":"6 CICLOS"},{"m":"17","gb":"256","bat":100,"c":"LILA","p":890,"d":"DETALLES ESTETICOS PANTALLA"},{"m":"17","gb":"256","bat":100,"c":"LILA","p":920,"d":"187 CICLOS | GARANTIA APPLE ENERO"},{"m":"17","gb":"512","bat":100,"c":"BLANCO","p":1050,"d":"88 CICLOS | GARANTIA APPLE ABRIL"},{"m":"17 PRO","gb":"256","bat":93,"c":"NARANJA","p":1070,"d":""},{"m":"17 PRO","gb":"256","bat":100,"c":"AZUL","p":1090,"d":"2 CICLOS | GARANTIA APPLE AGOSTO"},{"m":"17 PRO","gb":"512","bat":100,"c":"NARANJA","p":1210,"d":"21 CICLOS"},{"m":"17 PRO MAX","gb":"256","bat":100,"c":"NARANJA","p":1240,"d":"VENCIO LA GARANTIA 29/11"}],"cotStock":1690}</script>
+<script>
+{
+const D=JSON.parse(document.getElementById("data").textContent);
+const PLANES=[
+ {n:"Visa · Mastercard",d:"Todos los bancos menos Nación · hasta 12 cuotas",c:{1:.17,3:.25,6:.35,9:.55,12:.60}},
+ {n:"Naranja · American Express",d:"Todos los bancos menos Nación · hasta 6 cuotas",c:{1:.17,3:.25,6:.35}},
+ {n:"Visa · Mastercard Banco Nación",d:"Solo tarjetas del Banco Nación · hasta 20 cuotas",c:{1:.27,3:.37,6:.48,9:.53,12:.57,15:.66,18:.70,20:.80}}
+];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>{let t=String(v||"").replace(/[^\d.,]/g,"");if(!t)return 0;if(t.includes(","))t=t.replace(/\./g,"").replace(",",".");else if(/^\d{1,3}(\.\d{3})+$/.test(t))t=t.replace(/\./g,"");const n=parseFloat(t);return isNaN(n)?0:n};
+const ars=n=>"$ "+Math.round(n).toLocaleString("es-AR"),usd=n=>"U$ "+Math.round(n).toLocaleString("es-AR");
+const cap=s=>String(s||"").toLowerCase().replace(/\b(pro|max|plus|mini|air|duo)\b/g,w=>w[0].toUpperCase()+w.slice(1)).replace(/^./,c=>c.toUpperCase());
+const COT=+D.cot||0;
+let tab="nuevos",sel=null,mon="USD",plan=0,cuo=null;
+try{const s=JSON.parse(localStorage.getItem("cuotasHND2")||"{}");if(PLANES[s.plan])plan=s.plan}catch(e){}
+const label=(x,t)=>t==="usados"?`iPhone ${cap(x.m)} ${x.gb} GB`:`iPhone ${cap(x.m)} ${x.gb}${/TB/i.test(x.gb)?"":" GB"}`;
+const sub=(x,t)=>t==="usados"?`${x.bat}% batería · ${cap(x.c)}${x.d?" · "+cap(x.d):""}`:`Nuevo sellado${x.cpo?" (CPO / open box)":""} · ${cap(x.c)}`;
+function drawList(){
+ const q=$("#q").value.trim().toLowerCase().replace(/\s+/g," "),L=(D[tab]||[]).map((x,i)=>({x,i})).filter(({x})=>!q||(`${x.m} ${x.gb} ${x.c} ${x.d||""}`).toLowerCase().includes(q));
+ let last="",h="";
+ for(const {x,i} of L){if(x.m!==last){last=x.m;h+=`<div class="grp">iPhone ${esc(cap(x.m))}</div>`}
+  const on=sel&&sel.t===tab&&sel.i===i;h+=`<button type="button" class="it${on?" on":""}" data-i="${i}"><span><span class="n">${esc(label(x,tab))}</span><small>${esc(sub(x,tab))}</small></span><span class="p">${usd(x.p)}</span></button>`}
+ $("#list").innerHTML=h||`<div class="empty">No encontramos ese modelo. Probá con "Otro precio".</div>`}
+function setTab(t){tab=t;document.querySelectorAll("#tab button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));$("#otroBox").hidden=t!=="otro";if(t!=="otro")drawList();render()}
+const CS=+D.cotStock||COT;
+const priceUSD=()=>{if(tab==="otro"){const m=num($("#monto").value);return mon==="USD"?m:m/COT}return sel?sel.x.p:0};
+const cU=()=>num($("#cUsd").value),cE=()=>num($("#cEf").value),cT=()=>num($("#cTr").value);
+const contUSD=()=>cU()+cE()/CS+cT()/COT;
+const parteUSD=()=>num($("#parte").value);
+const contParts=()=>{const o=[];if(cU())o.push(usd(cU())+" en dólares");if(cE())o.push(ars(cE())+" en efectivo");if(cT())o.push(ars(cT())+" por transferencia");return o};
+let LAST=null;
+function drawPlans(){$("#plans").innerHTML=PLANES.map((p,i)=>`<button type="button" data-p="${i}" class="${i===plan?"on":""}"><span>${p.n}</span><small>${p.d}</small></button>`).join("")}
+function render(){
+ const p=PLANES[plan],qs=Object.keys(p.c).map(Number).sort((a,b)=>a-b),PU=priceUSD(),EU=contUSD(),TU=parteUSD(),P=PU*COT,F=Math.max(0,PU-EU-TU)*COT,C=P-F,E=EU>0,T=TU>0;
+ if(cuo==null||!p.c[cuo])cuo=qs.includes(3)?3:qs[0];
+ const pk=$("#pick");const has=tab!=="otro"&&sel&&sel.t===tab;$("#stockBox").hidden=tab==="otro"||!!has;if(tab!=="otro"&&sel){pk.hidden=false;pk.innerHTML=`<span><b>${esc(label(sel.x,sel.t))}</b><br><span>${esc(sub(sel.x,sel.t))}</span><br><button type="button" class="chg" id="chg">Cambiar equipo</button></span><b>${usd(sel.x.p)}</b>`}else pk.hidden=true;
+ $("#chips").innerHTML=qs.map(q=>`<button type="button" data-q="${q}" class="${q===cuo?"on":""}">${q}</button>`).join("");
+ const tot=F*(1+p.c[cuo]);
+ $("#rk").textContent=!P?"Elegí un equipo para calcular":!F?"Lo pagás todo de contado":(cuo===1?"En 1 pago de":`${cuo} cuotas de`);
+ $("#rbig").textContent=ars(F?tot/cuo:0);
+ {const pts=[];if(T)pts.push(`tu equipo <b>${usd(TU)}</b>`);contParts().forEach(t=>pts.push(`<b>${t}</b>`));if(F)pts.push(`<b>${ars(tot)}</b> con tarjeta`);$("#rtot").innerHTML=!P?"":(C?"Entregás "+pts.join(" + "):`Total con tarjeta: <b>${ars(tot)}</b>`)}
+ $("#tb").innerHTML=qs.map(q=>{const t=F*(1+p.c[q]);return `<tr data-q="${q}" class="${q===cuo?"on":""}"><td>${q===1?"1 pago":q+" cuotas"}</td><td>${F?ars(t/q):"—"}</td><td>${F?ars(t):"—"}</td></tr>`}).join("");
+ LAST={P,F,tot,p,qs,PU,EU,TU};buildMsg();
+ $("#chint").textContent=PU&&EU+TU>PU+0.01?"Lo que entregás supera el precio del equipo.":(P&&C?`Te queda ${ars(F)} para pagar con tarjeta.`:"Si no entregás un equipo, dejalo vacío.");
+}
+$("#cotNote").textContent=`Precios en dólares. Tarjeta y transferencia: $ ${COT.toLocaleString("es-AR")} por dólar; efectivo en pesos: $ ${CS.toLocaleString("es-AR")}${D.act?" (actualizado "+new Date(D.act).toLocaleString("es-AR",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})+")":""}.`;
+$("#tab").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setTab(b.dataset.t)});
+$("#list").addEventListener("click",e=>{const b=e.target.closest(".it");if(!b)return;sel={t:tab,i:+b.dataset.i,x:D[tab][+b.dataset.i]};drawList();render();$("#pick").scrollIntoView({block:"nearest",behavior:"smooth"})});
+$("#pick").addEventListener("click",e=>{if(e.target.closest("#chg")){sel=null;$("#q").value="";drawList();render()}});
+$("#q").addEventListener("input",drawList);
+$("#mon").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;mon=b.dataset.m;document.querySelectorAll("#mon button").forEach(x=>x.classList.toggle("on",x===b));$("#sym").textContent=mon==="USD"?"U$":"$";render()});
+$("#plans").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;plan=+b.dataset.p;cuo=null;drawPlans();try{localStorage.setItem("cuotasHND2",JSON.stringify({plan}))}catch(er){}render()});
+$("#chips").addEventListener("click",e=>{const b=e.target.closest("button");if(b){cuo=+b.dataset.q;render()}});
+$("#tb").addEventListener("click",e=>{const r=e.target.closest("tr");if(r){cuo=+r.dataset.q;render()}});
+const fmtIn=e=>{const el=e.target;let[i,...d]=el.value.replace(/[^\d,]/g,"").split(",");i=i.replace(/^0+(?=\d)/,"").replace(/\B(?=(\d{3})+(?!\d))/g,".");el.value=d.length?i+","+d.join("").slice(0,2):i;render()};
+["#monto","#cUsd","#cEf","#cTr","#parte"].forEach(q=>$(q).addEventListener("input",fmtIn));
+$("#rEf").textContent=`(dólar a $ ${CS.toLocaleString("es-AR")})`;$("#rTr").textContent=`(dólar a $ ${COT.toLocaleString("es-AR")})`;
+
+function eqTxt(){if(tab==="otro"){const m=num($("#monto").value);return m?`Equipo de ${mon==="USD"?usd(m):ars(m)}`:""}return sel?`${label(sel.x,sel.t)} · ${sel.t==="usados"?"Usado · "+sub(sel.x,sel.t):sub(sel.x,sel.t)} · ${usd(sel.x.p)}`:""}
+function lines(){if(!LAST||!LAST.P)return null;const L=LAST,pl=PLANES[plan],out=[];
+ if(L.TU)out.push(`Equipo en parte de pago: ${usd(L.TU)}`);
+ if(cU())out.push(`Dólares: ${usd(cU())}`);if(cE())out.push(`Efectivo: ${ars(cE())}`);if(cT())out.push(`Transferencia: ${ars(cT())}`);
+ if(L.F)out.push(`Tarjeta ${pl.n} (${pl.d.split(" · ")[0]}): ${ars(L.tot)} en ${cuo===1?"1 pago":cuo+" cuotas de "+ars(L.tot/cuo)}`);
+ return out}
+function buildMsg(){const ls=lines();
+ $("#msg").value=!ls?"Elegí un equipo arriba y acá te armamos el mensaje.":`${eqTxt()}\n\nForma de pago:\n${ls.map(x=>"• "+x).join("\n")}`;prepSoon()}
+const okMsg=t=>{$("#ok").textContent=t;clearTimeout(okMsg.t);okMsg.t=setTimeout(()=>$("#ok").textContent="",4000)};
+const copySync=t=>{let ok=false;const a=$("#msg");a.removeAttribute("readonly");a.value=t;a.focus({preventScroll:true});a.select();try{ok=document.execCommand("copy")}catch(e){}a.setAttribute("readonly","");a.blur();try{getSelection().removeAllRanges()}catch(e){}try{navigator.clipboard&&navigator.clipboard.writeText(t).catch(()=>{})}catch(e){}return ok};
+const LOGO=new Image();LOGO.src="logo-blanco.png";
+function wrap(x,t,X,Y,W,lh){const ws=t.split(" ");let l="";for(const w of ws){const k=l?l+" "+w:w;if(x.measureText(k).width>W&&l){x.fillText(l,X,Y);Y+=lh;l=w}else l=k}if(l){x.fillText(l,X,Y);Y+=lh}return Y}
+function draw(){const ls=lines();const c=$("#cv"),x=c.getContext("2d"),F="Inter,-apple-system,Segoe UI,sans-serif";x.fillStyle="#000";x.fillRect(0,0,1080,1350);
+ try{if(LOGO.complete&&LOGO.naturalWidth){const h=110,w=LOGO.naturalWidth*h/LOGO.naturalHeight;x.drawImage(LOGO,(1080-w)/2,70,w,h)}}catch(e){}
+ x.textAlign="center";x.fillStyle="#a1a1a6";x.font=`500 34px ${F}`;x.fillText("Forma de pago",540,250);
+ x.fillStyle="#f5f5f7";x.font=`800 46px ${F}`;let Y=wrap(x,eqTxt(),540,330,940,58);
+ x.fillStyle="#111113";x.strokeStyle="#2a2a2e";x.lineWidth=2;const top=Y+20;x.beginPath();x.roundRect(70,top,940,ls.length*150+(ls.some(l=>l.length>70)?40:0)+50,36);x.fill();x.stroke();
+ x.textAlign="left";Y=top+80;for(const l of ls){const [k,...v]=l.split(": ");x.fillStyle="#a1a1a6";x.font=`500 32px ${F}`;const y2=wrap(x,k,120,Y,840,40);x.fillStyle="#f5f5f7";x.font=`700 40px ${F}`;const y3=wrap(x,v.join(": "),120,y2+14,840,48);Y=y3+50}
+ x.textAlign="center";x.fillStyle="#2997ff";x.font=`800 64px ${F}`;if(LAST.F)x.fillText(`${cuo===1?"1 pago":cuo+" cuotas"} de ${ars(LAST.tot/cuo)}`,540,Math.min(Y+70,1240));
+ x.fillStyle="#a1a1a6";x.font=`500 28px ${F}`;x.fillText("@iphonehnd · "+new Date().toLocaleDateString("es-AR"),540,1310);return c}
+let CACHE={k:"",f:null};
+function prep(){const k=$("#msg").value;if(!lines()||CACHE.k===k)return;const c=draw();c.toBlob(b=>{if(b)CACHE={k,f:new File([b],"como-pagaria-iphonehnd.png",{type:"image/png"})}},"image/png")}
+const prepSoon=()=>{clearTimeout(prepSoon.t);prepSoon.t=setTimeout(prep,350)};
+$("#msg").addEventListener("change",prepSoon);LOGO.addEventListener("load",()=>{CACHE.k="";prepSoon()});
+$("#bSend").addEventListener("click",()=>{if(!lines())return okMsg("Primero elegí un equipo.");const pv=$("#pv");pv.src=draw().toDataURL("image/png");$("#pvBox").hidden=false;$("#pvHint").hidden=true;$("#bSend").textContent="Actualizar mi foto";$("#bSend").classList.remove("pri");
+$("#pvBox").scrollIntoView({block:"start",behavior:"smooth"})});
+let DL=null;try{if(window.claude&&window.claude.use)window.claude.use("downloads").then(d=>{DL=d}).catch(()=>{})}catch(e){}
+function tipFlash(){const t=$("#saveTip"),fr=$("#pvFrame");[t,fr].forEach(x=>{x.classList.remove("flash");void x.offsetWidth;x.classList.add("flash")});fr.scrollIntoView({block:"center",behavior:"smooth"})}
+async function savePic(){const f=CACHE.f;if(!f)return tipFlash();
+ try{if(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==="AbortError")return}
+ try{const u=URL.createObjectURL(f),x=document.createElement("a");x.href=u;x.download=f.name;document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),8000)}catch(e){}
+ tipFlash()}
+$("#bSave").addEventListener("click",savePic);$("#pv").addEventListener("click",savePic);
+drawPlans();setTab("nuevos");
+}
+</script>
+</body>
+</html>
