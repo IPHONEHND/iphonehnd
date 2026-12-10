@@ -210,12 +210,12 @@ const cap=s=>String(s||"").toLowerCase().replace(/\b(pro|max|plus|mini|air|duo)\
 const COT=+D.cot||0;
 let tab="nuevos",sel=null,mon="USD",plan=0,cuo=null;
 try{const s=JSON.parse(localStorage.getItem("cuotasHND2")||"{}");if(PLANES[s.plan])plan=s.plan}catch(e){}
-const label=(x,t)=>t==="usados"?`iPhone ${cap(x.m)} ${x.gb} GB`:`iPhone ${cap(x.m)} ${x.gb}${/TB/i.test(x.gb)?"":" GB"}`;
+const label=(x,t)=>t==="usados"?`${cap(x.m)} ${x.gb}GB`:`${cap(x.m)} ${x.gb}${/TB/i.test(x.gb)?"":"GB"}`;
 const sub=(x,t)=>t==="usados"?`${x.bat}% batería · ${cap(x.c)}${x.d?" · "+cap(x.d):""}`:`Nuevo sellado${x.cpo?" (CPO / open box)":""}`;
 function drawList(){
  const q=$("#q").value.trim().toLowerCase().replace(/\s+/g," "),L=(D[tab]||[]).map((x,i)=>({x,i})).filter(({x})=>!q||(`${x.m} ${x.gb} ${x.c} ${x.d||""}`).toLowerCase().includes(q));
  let last="",h="";
- for(const {x,i} of L){if(x.m!==last){last=x.m;h+=`<div class="grp">iPhone ${esc(cap(x.m))}</div>`}
+ for(const {x,i} of L){if(x.m!==last){last=x.m;h+=`<div class="grp">${esc(cap(x.m))}</div>`}
   const on=sel&&sel.t===tab&&sel.i===i;h+=`<button type="button" class="it${on?" on":""}" data-i="${i}"><span><span class="n">${esc(label(x,tab))}</span><small>${esc(sub(x,tab))}</small></span><span class="p">${usd(x.p)}</span></button>`}
  $("#list").innerHTML=h||`<div class="empty">No encontramos ese modelo. Probá con "Otro precio".</div>`}
 function setTab(t){tab=t;document.querySelectorAll("#tab button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));$("#otroBox").hidden=t!=="otro";if(t!=="otro")drawList();render()}
