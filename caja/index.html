@@ -9,6 +9,7 @@
 </head><body><div><img src="caja-icono-180.png" width="90" height="90" alt="" style="border-radius:20px"><p>Abriendo la caja…</p><p><a id="go" href="https://claude.ai/artifact/HhnHQ8Ffwg4xVQsSbwNtdp">Tocá acá si no se abre</a></p></div>
 <script>
 // Si se abrió desde el ícono de inicio, redirige a la caja en este mismo Safari.
-setTimeout(function(){location.replace("https://claude.ai/artifact/HhnHQ8Ffwg4xVQsSbwNtdp")},1200);
+if(/[?&]agregar/.test(location.search)){history.replaceState(null,"",location.pathname);document.querySelector("p").innerHTML="Ahora tocá <b>Compartir → Agregar a pantalla de inicio</b>.";}
+else setTimeout(function(){location.replace("https://claude.ai/artifact/HhnHQ8Ffwg4xVQsSbwNtdp")},300);
 </script>
 </body></html>
