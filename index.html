@@ -89,23 +89,28 @@ header p{margin:0;color:var(--mute)}
 .lbl{color:var(--mute);font-size:14px;margin-top:12px}.lbl:first-of-type{margin-top:0}
 #parte,#cUsd,#cEf,#cTr{font-size:24px}
 .lbl small{font-size:12px;color:var(--mute);font-weight:400}
+.fp{display:flex;flex-wrap:wrap;gap:8px}.fp button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer}.fp button.on{background:#1d1d1f;color:#fff;border-color:#1d1d1f}.fp button.on::before{content:"✓ "}
+.diff{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--f);font-size:15px}.diff b{font-size:18px}.diff[hidden],section[hidden],#chips[hidden]{display:none}
 </style>
-<section class="card" aria-label="Contado">
- <h2>2. ¿Entregás algo de contado?</h2>
- <div class="hint" style="margin:0 0 4px">Podés combinar: por ejemplo U$ 200 y $ 300.000. Si no entregás, dejalo vacío.</div>
- <div class="lbl">Dólares</div>
- <div class="amt"><span>U$</span><input id="cUsd" type="text" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Dólares de contado"></div>
- <div class="lbl">Pesos en efectivo <small id="rEf"></small></div>
- <div class="amt"><span>$</span><input id="cEf" type="text" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Pesos en efectivo"></div>
- <div class="lbl">Pesos por transferencia <small id="rTr"></small></div>
- <div class="amt"><span>$</span><input id="cTr" type="text" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Pesos por transferencia"></div>
-</section>
-
 <section class="card" aria-label="Parte de pago">
- <h2>3. ¿Entregás un equipo en parte de pago?</h2>
+ <h2>2. ¿Entregás un equipo en parte de pago?</h2>
  <div class="lbl">Valor en que lo tomamos</div>
  <div class="amt"><span>U$</span><input id="parte" type="text" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Valor del equipo en parte de pago, en dólares"></div>
- <div class="hint" id="chint">Si no entregás un equipo, dejalo vacío.</div>
+ <div class="hint">Si no entregás un equipo, dejalo vacío.</div>
+ <div class="diff" id="diff" hidden></div>
+</section>
+
+<section class="card" aria-label="Formas de pago">
+ <h2>3. ¿Cómo pagás la diferencia?</h2>
+ <div class="hint" style="margin:0 0 8px">Elegí una o varias formas de pago.</div>
+ <div class="fp" id="fp"><button type="button" data-k="usd">Dólares</button><button type="button" data-k="ef">Pesos en efectivo</button><button type="button" data-k="tr">Transferencia</button><button type="button" data-k="tar" class="on">Tarjeta en cuotas</button></div>
+ <div id="fUsd" hidden><div class="lbl">Dólares</div>
+ <div class="amt"><span>U$</span><input id="cUsd" type="text" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Dólares"></div></div>
+ <div id="fEf" hidden><div class="lbl">Pesos en efectivo <small id="rEf"></small></div>
+ <div class="amt"><span>$</span><input id="cEf" type="text" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Pesos en efectivo"></div></div>
+ <div id="fTr" hidden><div class="lbl">Pesos por transferencia <small id="rTr"></small></div>
+ <div class="amt"><span>$</span><input id="cTr" type="text" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Pesos por transferencia"></div></div>
+ <div class="hint" id="chint"></div>
 </section>
 
 <style>
@@ -114,7 +119,7 @@ header p{margin:0;color:var(--mute)}
 .plans button{gap:2px}.plans button span{font-size:16px}.plans button small{color:var(--mute);font-weight:500;font-size:13px}
 .plans button.on{border-color:var(--acc);background:rgba(41,151,255,.1)}
 </style>
-<section class="card" aria-label="Tarjeta">
+<section class="card" aria-label="Tarjeta" id="secTar">
  <h2>4. Elegí tu tarjeta</h2>
  <div class="plans" id="plans"></div>
 </section>
@@ -143,7 +148,7 @@ tbody tr{cursor:pointer}tbody tr.on td{color:var(--acc);font-weight:700}
  <div class="tot" id="rtot"></div>
  <div class="chips" id="chips"></div>
 </section>
-<section class="card tbl">
+<section class="card tbl" id="secTbl">
  <table><thead><tr><th>Cuotas</th><th>Valor de cada cuota</th><th>Total tarjeta</th></tr></thead><tbody id="tb"></tbody></table>
 </section>
 <style>
@@ -208,7 +213,7 @@ const num=v=>{let t=String(v||"").replace(/[^\d.,]/g,"");if(!t)return 0;if(t.inc
 const ars=n=>"$ "+Math.round(n).toLocaleString("es-AR"),usd=n=>"U$ "+Math.round(n).toLocaleString("es-AR");
 const cap=s=>String(s||"").toLowerCase().replace(/\b(pro|max|plus|mini|air|duo)\b/g,w=>w[0].toUpperCase()+w.slice(1)).replace(/^./,c=>c.toUpperCase());
 const COT=+D.cot||0;
-let tab="nuevos",sel=null,mon="USD",plan=0,cuo=null;
+let tab="nuevos",sel=null,mon="USD",plan=0,cuo=null;const FP={usd:false,ef:false,tr:false,tar:true};
 try{const s=JSON.parse(localStorage.getItem("cuotasHND2")||"{}");if(PLANES[s.plan])plan=s.plan}catch(e){}
 const label=(x,t)=>t==="usados"?`${cap(x.m)} ${x.gb}GB`:`${cap(x.m)} ${x.gb}${/TB/i.test(x.gb)?"":"GB"}`;
 const sub=(x,t)=>t==="usados"?`${x.bat}% batería · ${cap(x.c)}${x.d?" · "+cap(x.d):""}`:`Nuevo sellado${x.cpo?" (CPO / open box)":""}`;
@@ -221,7 +226,7 @@ function drawList(){
 function setTab(t){tab=t;document.querySelectorAll("#tab button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));$("#otroBox").hidden=t!=="otro";if(t!=="otro")drawList();render()}
 const CS=+D.cotStock||COT;
 const priceUSD=()=>{if(tab==="otro"){const m=num($("#monto").value);return mon==="USD"?m:m/COT}return sel?sel.x.p:0};
-const cU=()=>num($("#cUsd").value),cE=()=>num($("#cEf").value),cT=()=>num($("#cTr").value);
+const cU=()=>FP.usd?num($("#cUsd").value):0,cE=()=>FP.ef?num($("#cEf").value):0,cT=()=>FP.tr?num($("#cTr").value):0;
 const contUSD=()=>cU()+cE()/CS+cT()/COT;
 const parteUSD=()=>num($("#parte").value);
 const contParts=()=>{const o=[];if(cU())o.push(usd(cU())+" en dólares");if(cE())o.push(ars(cE())+" en efectivo");if(cT())o.push(ars(cT())+" por transferencia");return o};
@@ -232,13 +237,16 @@ function render(){
  if(cuo==null||!p.c[cuo])cuo=qs.includes(3)?3:qs[0];
  const pk=$("#pick");const has=tab!=="otro"&&sel&&sel.t===tab;$("#stockBox").hidden=tab==="otro"||!!has;if(tab!=="otro"&&sel){pk.hidden=false;pk.innerHTML=`<span><b>${esc(label(sel.x,sel.t))}</b><br><span>${esc(sel.t==="usados"?sub(sel.x,sel.t):"Nuevo sellado"+(sel.x.cpo?" (CPO / open box)":""))}</span><br><button type="button" class="chg" id="chg">Cambiar equipo</button></span><b>${usd(sel.x.p)}</b>`}else pk.hidden=true;
  $("#chips").innerHTML=qs.map(q=>`<button type="button" data-q="${q}" class="${q===cuo?"on":""}">${q}</button>`).join("");
- const tot=F*(1+p.c[cuo]);
- $("#rk").textContent=!P?"Elegí un equipo para calcular":!F?"Lo pagás todo de contado":(cuo===1?"En 1 pago de":`${cuo} cuotas de`);
- $("#rbig").textContent=ars(F?tot/cuo:0);
- {const pts=[];if(T)pts.push(`tu equipo <b>${usd(TU)}</b>`);contParts().forEach(t=>pts.push(`<b>${t}</b>`));if(F)pts.push(`<b>${ars(tot)}</b> con tarjeta`);$("#rtot").innerHTML=!P?"":(C?"Entregás "+pts.join(" + "):`Total con tarjeta: <b>${ars(tot)}</b>`)}
+ const tot=F*(1+p.c[cuo]),TAR=FP.tar,DIF=Math.max(0,PU-TU);
+ {const dv=$("#diff");dv.hidden=!PU||!TU;if(PU&&TU)dv.innerHTML=TU>=PU?"Tu equipo cubre el precio completo.":`Diferencia a pagar: <b>${usd(DIF)}</b> <span class="sub">(${ars(DIF*COT)})</span>`}
+ $("#secTar").hidden=!TAR;$("#secTbl").hidden=!TAR;$("#chips").hidden=!TAR;
+ const RU=Math.max(0,PU-EU-TU);
+ if(TAR){$("#rk").textContent=!P?"Elegí un equipo para calcular":!F?"Lo pagás todo de contado":(cuo===1?"En 1 pago de":`${cuo} cuotas de`);$("#rbig").textContent=ars(F?tot/cuo:0)}
+ else{$("#rk").textContent=!P?"Elegí un equipo para calcular":RU>0.5?"Te falta cubrir":"Diferencia cubierta";$("#rbig").textContent=RU>0.5?usd(RU):"✓"}
+ {const pts=[];if(T)pts.push(`tu equipo <b>${usd(TU)}</b>`);contParts().forEach(t=>pts.push(`<b>${t}</b>`));if(F&&TAR)pts.push(`<b>${ars(tot)}</b> con tarjeta`);$("#rtot").innerHTML=!P?"":!TAR&&RU>0.5?`Equivale a <b>${ars(RU*COT)}</b> por transferencia o <b>${ars(RU*CS)}</b> en efectivo`+(pts.length?"<br>Entregás "+pts.join(" + "):""):(C||!TAR?"Entregás "+pts.join(" + "):`Total con tarjeta: <b>${ars(tot)}</b>`)}
  $("#tb").innerHTML=qs.map(q=>{const t=F*(1+p.c[q]);return `<tr data-q="${q}" class="${q===cuo?"on":""}"><td>${q===1?"1 pago":q+" cuotas"}</td><td>${F?ars(t/q):"—"}</td><td>${F?ars(t):"—"}</td></tr>`}).join("");
  LAST={P,F,tot,p,qs,PU,EU,TU};buildMsg();
- $("#chint").textContent=PU&&EU+TU>PU+0.01?"Lo que entregás supera el precio del equipo.":(P&&C?`Te queda ${ars(F)} para pagar con tarjeta.`:"Si no entregás un equipo, dejalo vacío.");
+ $("#chint").textContent=PU&&EU+TU>PU+0.01?"Lo que entregás supera el precio del equipo.":(P&&TAR&&EU?`Te queda ${ars(F)} para pagar con tarjeta.`:"");
 }
 $("#cotNote").textContent=`Precios en dólares. Tarjeta y transferencia: $ ${COT.toLocaleString("es-AR")} por dólar; efectivo en pesos: $ ${CS.toLocaleString("es-AR")}${D.act?" (actualizado "+new Date(D.act).toLocaleString("es-AR",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})+")":""}.`;
 $("#tab").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setTab(b.dataset.t)});
@@ -251,13 +259,14 @@ $("#chips").addEventListener("click",e=>{const b=e.target.closest("button");if(b
 $("#tb").addEventListener("click",e=>{const r=e.target.closest("tr");if(r){cuo=+r.dataset.q;render()}});
 const fmtIn=e=>{const el=e.target;let[i,...d]=el.value.replace(/[^\d,]/g,"").split(",");i=i.replace(/^0+(?=\d)/,"").replace(/\B(?=(\d{3})+(?!\d))/g,".");el.value=d.length?i+","+d.join("").slice(0,2):i;render()};
 ["#monto","#cUsd","#cEf","#cTr","#parte"].forEach(q=>$(q).addEventListener("input",fmtIn));
+$("#fp").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.k;FP[k]=!FP[k];b.classList.toggle("on",FP[k]);const box={usd:"#fUsd",ef:"#fEf",tr:"#fTr"}[k];if(box){$(box).hidden=!FP[k];if(FP[k])setTimeout(()=>$(box+" input").focus(),50)}render()});
 $("#rEf").textContent=`(dólar a $ ${CS.toLocaleString("es-AR")})`;$("#rTr").textContent=`(dólar a $ ${COT.toLocaleString("es-AR")})`;
 
 function eqTxt(){if(tab==="otro"){const m=num($("#monto").value);return m?`Equipo de ${mon==="USD"?usd(m):ars(m)}`:""}return sel?`${label(sel.x,sel.t)} · ${sel.t==="usados"?"Usado · "+sub(sel.x,sel.t)+" · ":""}${usd(sel.x.p)}`:""}
 function lines(){if(!LAST||!LAST.P)return null;const L=LAST,pl=PLANES[plan],out=[];
  if(L.TU)out.push(`Equipo en parte de pago: ${usd(L.TU)}`);
  if(cU())out.push(`Dólares: ${usd(cU())}`);if(cE())out.push(`Efectivo: ${ars(cE())}`);if(cT())out.push(`Transferencia: ${ars(cT())}`);
- if(L.F)out.push(`Tarjeta ${pl.n} (${pl.d.split(" · ")[0]}): ${ars(L.tot)} en ${cuo===1?"1 pago":cuo+" cuotas de "+ars(L.tot/cuo)}`);
+if(L.F&&FP.tar)out.push(`Tarjeta ${pl.n} (${pl.d.split(" · ")[0]}): ${ars(L.tot)} en ${cuo===1?"1 pago":cuo+" cuotas de "+ars(L.tot/cuo)}`);
  return out}
 function buildMsg(){const ls=lines();
  $("#msg").value=!ls?"Elegí un equipo arriba y acá te armamos el mensaje.":`${eqTxt()}\n\nForma de pago:\n${ls.map(x=>"• "+x).join("\n")}`;prepSoon()}
