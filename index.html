@@ -228,7 +228,7 @@ const PLANES=[
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num=v=>{let t=String(v||"").replace(/[^\d.,]/g,"");if(!t)return 0;if(t.includes(","))t=t.replace(/\./g,"").replace(",",".");else if(/^\d{1,3}(\.\d{3})+$/.test(t))t=t.replace(/\./g,"");const n=parseFloat(t);return isNaN(n)?0:n};
-const ars=n=>"$ "+Math.round(n).toLocaleString("es-AR"),usd=n=>"U$ "+Math.round(n).toLocaleString("es-AR");
+const ars=n=>"$\u00a0"+Math.round(n).toLocaleString("es-AR"),usd=n=>"U$\u00a0"+Math.round(n).toLocaleString("es-AR");
 const cap=s=>String(s||"").toLowerCase().replace(/\b(pro|max|plus|mini|air|duo)\b/g,w=>w[0].toUpperCase()+w.slice(1)).replace(/^./,c=>c.toUpperCase());
 const COT=+D.cot||0;
 let tab="nuevos",sel=null,mon="USD",plan=0,cuo=null;const FP={usd:false,ef:false,tr:false,tar:false};
@@ -312,15 +312,24 @@ const okMsg=t=>{$("#ok").textContent=t;clearTimeout(okMsg.t);okMsg.t=setTimeout(
 const copySync=t=>{let ok=false;const a=$("#msg");a.removeAttribute("readonly");a.value=t;a.focus({preventScroll:true});a.select();try{ok=document.execCommand("copy")}catch(e){}a.setAttribute("readonly","");a.blur();try{getSelection().removeAllRanges()}catch(e){}try{navigator.clipboard&&navigator.clipboard.writeText(t).catch(()=>{})}catch(e){}return ok};
 const LOGO=new Image();LOGO.src="logo-blanco.png";
 function wrap(x,t,X,Y,W,lh){const ws=t.split(" ");let l="";for(const w of ws){const k=l?l+" "+w:w;if(x.measureText(k).width>W&&l){x.fillText(l,X,Y);Y+=lh;l=w}else l=k}if(l){x.fillText(l,X,Y);Y+=lh}return Y}
-function draw(){const ls=lines();const c=$("#cv"),x=c.getContext("2d"),F="Inter,-apple-system,Segoe UI,sans-serif";x.fillStyle="#000";x.fillRect(0,0,1080,1350);
+function draw(){const ls=lines();const c=$("#cv"),X=c.getContext("2d"),F="Inter,-apple-system,Segoe UI,sans-serif";
+ const falta=LAST.RU>0.5,ov=LAST.OV>0.5,big=LAST.F&&LAST.TAR;
+ const run=(x,k)=>{const f=n=>Math.round(n*k);let Y=wrap(x,eqTxt(),540,330,940,f(58));x.font=`800 ${f(46)}px ${F}`;
+  const top=Y+20;let y=top+f(70);const items=[];
+  for(const l of ls){const [kk,...v]=l.split(": ");x.font=`500 ${f(32)}px ${F}`;const y2=wrap(x,kk,120,y,840,f(40));x.font=`700 ${f(40)}px ${F}`;const y3=wrap(x,v.join(": "),120,y2+f(12),840,f(48));items.push(y);y=y3+f(36)}
+  const cardH=y-top-f(10);y=top+cardH+f(30);if(big)y+=f(70);const bannerY=y;return {top,cardH,bigY:top+cardH+f(80),bannerY,end:bannerY+96}};
+ const dummy={measureText:t=>X.measureText(t),fillText(){},set font(v){X.font=v},get font(){return X.font},set textAlign(v){},set fillStyle(v){}};
+ X.font=`800 46px ${F}`;let k=1,L=null;for(const kk of [1,.88,.78,.68]){k=kk;X.font=`800 ${Math.round(46*k)}px ${F}`;L=run(dummy,k);if(L.end<=1265)break}
+ const f=n=>Math.round(n*k),x=X;
+ x.fillStyle="#000";x.fillRect(0,0,1080,1350);
  try{if(LOGO.complete&&LOGO.naturalWidth){const h=110,w=LOGO.naturalWidth*h/LOGO.naturalHeight;x.drawImage(LOGO,(1080-w)/2,70,w,h)}}catch(e){}
  x.textAlign="center";x.fillStyle="#a1a1a6";x.font=`500 34px ${F}`;x.fillText("Forma de pago",540,250);
- x.fillStyle="#f5f5f7";x.font=`800 46px ${F}`;let Y=wrap(x,eqTxt(),540,330,940,58);
- x.fillStyle="#111113";x.strokeStyle="#2a2a2e";x.lineWidth=2;const top=Y+20;x.beginPath();x.roundRect(70,top,940,ls.length*150+(ls.some(l=>l.length>70)?40:0)+50,36);x.fill();x.stroke();
- x.textAlign="left";Y=top+80;for(const l of ls){const [k,...v]=l.split(": ");x.fillStyle="#a1a1a6";x.font=`500 32px ${F}`;const y2=wrap(x,k,120,Y,840,40);x.fillStyle="#f5f5f7";x.font=`700 40px ${F}`;const y3=wrap(x,v.join(": "),120,y2+14,840,48);Y=y3+50}
- x.textAlign="center";if(LAST.F&&LAST.TAR){x.fillStyle="#2997ff";x.font=`800 60px ${F}`;x.fillText(`${cuo===1?"1 pago":cuo+" cuotas"} de ${ars(LAST.tot/cuo)}`,540,Math.min(Y+60,1130));Y+=80}
- {const falta=LAST.RU>0.5,ov=LAST.OV>0.5,by=Math.min(Math.max(Y+10,top+60),1170);x.fillStyle=falta?"#d70015":"#1a7f37";x.beginPath();x.roundRect(70,by,940,96,28);x.fill();x.fillStyle="#fff";x.font=`800 40px ${F}`;x.fillText(falta?`⚠ FALTA CUBRIR ${usd(LAST.RU)}`:ov?`✓ CUBIERTO · SOBRAN ${usd(LAST.OV)}`:"✓ TODO CUBIERTO",540,by+62)}
- x.fillStyle="#a1a1a6";x.font=`500 28px ${F}`;x.fillText("@iphonehnd · "+new Date().toLocaleDateString("es-AR"),540,1310);return c}
+ x.fillStyle="#f5f5f7";x.font=`800 ${f(46)}px ${F}`;wrap(x,eqTxt(),540,330,940,f(58));
+ x.fillStyle="#111113";x.strokeStyle="#2a2a2e";x.lineWidth=2;x.beginPath();x.roundRect(70,L.top,940,L.cardH,36);x.fill();x.stroke();
+ x.textAlign="left";let y=L.top+f(70);for(const l of ls){const [kk,...v]=l.split(": ");x.fillStyle="#a1a1a6";x.font=`500 ${f(32)}px ${F}`;const y2=wrap(x,kk,120,y,840,f(40));x.fillStyle="#f5f5f7";x.font=`700 ${f(40)}px ${F}`;const y3=wrap(x,v.join(": "),120,y2+f(12),840,f(48));y=y3+f(36)}
+ x.textAlign="center";if(big){x.fillStyle="#2997ff";x.font=`800 ${f(60)}px ${F}`;x.fillText(`${cuo===1?"1 pago":cuo+" cuotas"} de ${ars(LAST.tot/cuo)}`,540,L.bigY)}
+ x.fillStyle=falta?"#d70015":"#1a7f37";x.beginPath();x.roundRect(70,L.bannerY,940,96,28);x.fill();x.fillStyle="#fff";x.font=`800 40px ${F}`;x.fillText(falta?`⚠ FALTA CUBRIR ${usd(LAST.RU)}`:ov?`✓ CUBIERTO · SOBRAN ${usd(LAST.OV)}`:"✓ TODO CUBIERTO",540,L.bannerY+62);
+ x.fillStyle="#a1a1a6";x.font=`500 28px ${F}`;x.fillText("@iphonehnd · "+new Date().toLocaleDateString("es-AR"),540,1322);return c}
 let CACHE={k:"",f:null};
 function prep(){const k=$("#msg").value;if(!lines()||CACHE.k===k)return;const c=draw();c.toBlob(b=>{if(b)CACHE={k,f:new File([b],"como-pagaria-iphonehnd.png",{type:"image/png"})}},"image/png")}
 const prepSoon=()=>{clearTimeout(prepSoon.t);prepSoon.t=setTimeout(prep,350)};
