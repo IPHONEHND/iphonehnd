@@ -194,8 +194,8 @@ tbody tr{cursor:pointer}tbody tr.on td{color:var(--acc);font-weight:700}
   <div class="pvFrame" id="pvFrame"><div class="pvTag">👇 ESTA ES TU FOTO</div><img id="pv" alt="Foto con cómo pagarías, para guardar y enviar"></div>
   <div class="btns"><button type="button" class="pri" id="bSave">Guardar foto</button></div>
   <div class="saveTip" id="saveTip">Si no se guarda: <b>mantené apretada la foto</b> y elegí <b>“Guardar en Fotos”</b>.</div>
-  <div class="stp"><span>2</span><div>Abrí nuestro chat y mandanos la foto.</div></div>
-  <div class="btns"><a id="bIg" class="pri" href="https://ig.me/m/iphonehnd" target="_blank" rel="noopener">Abrir chat de Instagram @iphonehnd</a></div>
+  <div class="stp"><span>2</span><div>Abrí nuestro Instagram, tocá <b>Mensaje</b> y mandanos la foto.</div></div>
+  <div class="btns"><a id="bIg" class="pri" href="https://ig.me/m/iphonehnd" target="_blank" rel="noopener">Abrir Instagram @iphonehnd</a></div>
  </div>
 </section>
 <canvas id="cv" width="1080" height="1350" hidden></canvas>
@@ -333,7 +333,10 @@ async function savePic(){const f=CACHE.f;if(!f)return tipFlash();
  try{if(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==="AbortError")return}
  try{const u=URL.createObjectURL(f),x=document.createElement("a");x.href=u;x.download=f.name;document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),8000)}catch(e){}
  tipFlash()}
-$("#bSave").addEventListener("click",savePic);$("#pv").addEventListener("click",savePic);
+$("#bSave").addEventListener("click",savePic);
+$("#bIg").addEventListener("click",e=>{e.preventDefault();let left=false;const onHide=()=>{if(document.visibilityState==="hidden")left=true};document.addEventListener("visibilitychange",onHide);
+ location.href="instagram://user?username=iphonehnd";
+ setTimeout(()=>{document.removeEventListener("visibilitychange",onHide);if(!left&&document.visibilityState==="visible")location.href="https://ig.me/m/iphonehnd"},1800)});$("#pv").addEventListener("click",savePic);
 drawPlans();setTab("nuevos");
 }
 </script>
