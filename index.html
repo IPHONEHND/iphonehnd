@@ -44,7 +44,7 @@ header p{margin:0;color:var(--mute)}
 <header>
  <img src="logo-blanco.png" alt="iPhone Henderson" width="49" height="38">
  <h1>Simulá la compra de tu nuevo equipo</h1>
- <p>Elegí tu iPhone y completá los casilleros.</p>
+ <p>Elegí el modelo y completá los casilleros.</p>
 </header>
 
 <style>
@@ -66,8 +66,8 @@ header p{margin:0;color:var(--mute)}
 .amt input{flex:1;border:0;background:none;color:var(--ink);font:700 28px Inter,sans-serif;padding:12px 0;width:100%}
 .amt input::placeholder{color:#48484a}
 </style>
-<section class="card" aria-label="Elegí tu iPhone">
- <h2>1. Elegí tu iPhone</h2>
+<section class="card" aria-label="Elegí el modelo">
+ <h2>1. Elegí el modelo</h2>
  <div class="seg" id="tab"><button type="button" data-t="nuevos" class="on">Nuevos</button><button type="button" data-t="usados">Usados</button><button type="button" data-t="otro">Otro</button></div>
  <div id="stockBox">
   <input class="search" id="q" type="search" placeholder="Buscar modelo, ej: 16 pro" aria-label="Buscar modelo" autocomplete="off">
@@ -252,7 +252,7 @@ const CONN_TXT={L:"Lightning",C:"USB-C"};
 let _lastConn=null;function drawAccLite(){const k=conn()+"|"+phoneN();if(k!==_lastConn){_lastConn=k;drawAcc()}}
 function addAcc(ids){ids.forEach(id=>{if(!QTY[id])QTY[id]=1});drawAcc();render()}
 function drawAcc(){const c=conn(),n=phoneN();
- $("#accRec").innerHTML=!c?"Elegí tu iPhone arriba y te decimos qué cable lleva.":c==="L"?`Tu iPhone ${n>=11&&n<=14?"(del 11 al 14 Pro Max) ":""}usa conector <b>Lightning</b>. Te recomendamos el <b>Cable USB-C a Lightning</b> con el <b>Cabezal USB-C</b> para carga rápida.<br><button type="button" data-add="C04,C01">Agregar los dos</button>`:`Tu iPhone ${n>=15&&n<99?"(del 15 en adelante) ":""}usa conector <b>USB-C</b>. Te recomendamos el <b>Cable USB-C a USB-C</b> con el <b>Cabezal USB-C</b> para carga rápida.<br><button type="button" data-add="C05,C01">Agregar los dos</button>`;
+ $("#accRec").innerHTML=!c?"Elegí el modelo arriba y te decimos qué cable lleva.":c==="L"?`Tu iPhone ${n>=11&&n<=14?"(del 11 al 14 Pro Max) ":""}usa conector <b>Lightning</b>. Te recomendamos el <b>Cable USB-C a Lightning</b> con el <b>Cabezal USB-C</b> para carga rápida.<br><button type="button" data-add="C04,C01">Agregar los dos</button>`:`Tu iPhone ${n>=15&&n<99?"(del 15 en adelante) ":""}usa conector <b>USB-C</b>. Te recomendamos el <b>Cable USB-C a USB-C</b> con el <b>Cabezal USB-C</b> para carga rápida.<br><button type="button" data-add="C05,C01">Agregar los dos</button>`;
  $("#accList").innerHTML=ACC.map(a=>`<div class="acc${QTY[a.id]?" on":""}"><div class="an">${esc(a.n)}<small>${usd(a.p)}${a.k==="cable"?" · para iPhone con "+CONN_TXT[a.o]:""}</small></div><div class="qty"><button type="button" data-m="${a.id}" aria-label="Quitar ${esc(a.n)}">−</button><b>${QTY[a.id]||0}</b><button type="button" data-p="${a.id}" aria-label="Agregar ${esc(a.n)}">+</button></div></div>`).join("");
  const tips=[];ACC.filter(a=>a.k==="cable"&&QTY[a.id]).forEach(a=>{
   if(c&&a.o!==c)tips.push(`⚠ El <b>${esc(a.n)}</b> no sirve para tu iPhone, que usa ${CONN_TXT[c]}.`);
