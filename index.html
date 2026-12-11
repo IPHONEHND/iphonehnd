@@ -121,7 +121,7 @@ header p{margin:0;color:var(--mute)}
 <section class="card" aria-label="Formas de pago">
  <h2>4. ¿Cómo pagás la diferencia?</h2>
  <div class="hint" style="margin:0 0 8px">Seleccioná una o varias formas de pago.</div>
- <div class="fp" id="fp"><button type="button" data-k="usd">Dólares</button><button type="button" data-k="ef">Pesos en efectivo</button><button type="button" data-k="tr">Transferencia</button><button type="button" data-k="tar">Tarjeta en cuotas</button></div>
+ <div class="fp" id="fp"><button type="button" data-k="usd">Dólares</button><button type="button" data-k="ef">Pesos en efectivo</button><button type="button" data-k="tr">Pesos en transferencia</button><button type="button" data-k="tar">Tarjeta en cuotas</button></div>
  <div id="fUsd" hidden><div class="lbl">Dólares</div>
  <div class="amt"><span>U$</span><input id="cUsd" type="text" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Dólares"></div></div>
  <div id="fEf" hidden><div class="lbl">Pesos en efectivo <small id="rEf"></small></div>
@@ -303,7 +303,7 @@ $("#rEf").textContent=`(dólar a $ ${CS.toLocaleString("es-AR")})`;$("#rTr").tex
 function eqTxt(){if(tab==="otro"){const m=num($("#monto").value);return m?`Equipo de ${mon==="USD"?usd(m):ars(m)}`:""}return sel?`${label(sel.x,sel.t)} · ${sel.t==="usados"?"Usado · "+sub(sel.x,sel.t)+" · ":""}${usd(sel.x.p)}`:""}
 function lines(){if(!LAST||!LAST.P)return null;const L=LAST,pl=PLANES[plan],out=[];if(accUSD())out.push(`Cargador: ${accTxt()} · ${usd(accUSD())}`);
  if(L.TU)out.push(`Equipo en parte de pago: ${usd(L.TU)}`);
- if(cU())out.push(`Dólares: ${usd(cU())}`);if(cE())out.push(`Efectivo: ${ars(cE())}`);if(cT())out.push(`Transferencia: ${ars(cT())}`);
+ if(cU())out.push(`Dólares: ${usd(cU())}`);if(cE())out.push(`Pesos en efectivo: ${ars(cE())}`);if(cT())out.push(`Pesos en transferencia: ${ars(cT())}`);
 if(L.F&&FP.tar)out.push(`Tarjeta ${pl.n} (${pl.d.split(" · ")[0]}): ${ars(L.tot)} en ${cuo===1?"1 pago":cuo+" cuotas de "+ars(L.tot/cuo)}`);
  return out}
 function buildMsg(){const ls=lines();
